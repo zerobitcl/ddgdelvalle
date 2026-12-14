@@ -413,6 +413,30 @@ function ensureGastronomiaClase1(PDO $pdo): void
         $insI->execute([$cursoId, $userId, 'alumno', $adminId ?: null]);
         registrarLog($pdo, $cursoId, $userId, 'inscribir', 'alumno', $adminId ?: null, 'Acceso compartido Curso1');
     }
+
+    // Mismas reglas que la clase 1: archivo local, stream.php y sesión del aula.
+    $clases = [
+        [2, 'Clase 2 · Pesto de hojas verdes', 'stream.php?f=clase2-gastronomia.mp4'],
+        [3, 'Clase 3 · Pan plano de lentejas o garbanzos', 'stream.php?f=clase3-gastronomia.mp4'],
+        [4, 'Clase 4 · Tanta de chocolate saludable', 'stream.php?f=clase4-gastronomia.mp4'],
+    ];
+    foreach ($clases as [$orden, $titulo, $url]) {
+        ensureModuloVideo($pdo, $cursoId, $titulo, $url, $orden);
+    }
+}
+
+/** Alta idempotente de un video del aula. Misma protección que el resto: stream.php + sesión. */
+function ensureModuloVideo(PDO $pdo, int $cursoId, string $titulo, string $url, int $orden): void
+{
+    $st = $pdo->prepare('SELECT id FROM aula_modulos WHERE curso_id = ? AND url = ? LIMIT 1');
+    $st->execute([$cursoId, $url]);
+    if ($st->fetch()) {
+        return;
+    }
+    $ins = $pdo->prepare(
+        'INSERT INTO aula_modulos (curso_id, titulo, tipo, url, orden) VALUES (?,?,?,?,?)'
+    );
+    $ins->execute([$cursoId, $titulo, 'video', $url, $orden]);
 }
 
 function seedDemo(PDO $pdo): void
